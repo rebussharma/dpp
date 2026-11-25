@@ -1,21 +1,58 @@
 # API
-Base path: '/api'
-res/response: json
-time: UTC
+
+Base path: `/api`. JSON in/out. All times UTC (ISO 8601).
+Hold ownership: `POST /api/holds` returns a `reservation_key`. Confirm and release require it in the `X-Reservation-Key` header.
 
 ## Endpoints
-GET - /api/health | Database health check (conneciton etc)
-GET - /api/movies | List movies
-GET - /api/showtimes?movie_id=&date= | Showtimes for a movie, grouped by theater 
-GET - /api/showtimes/{showtime_id}/seats | Seat map with per-seat status 
-POST -  /api/holds | Hold 1–10 seats (creates HELD booking) 
-DELETE - /api/holds/{booking_id} | Release a hold 
-POST - /api/bookings/{booking_id}/confirm | Confirm a hold with customer details 
 
-# Error
-{"error": "CODE", "message":"human-readable"}
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /api/health | DB connectivity check |
+| GET | /api/movies | List movies |
+| GET | /api/showtimes?movie_id=&date= | Showtimes for a movie (`date` optional) |
+| GET | /api/showtimes/{showtime_id}/seats | Seat map with status per seat |
+| POST | /api/holds | Hold 1–10 seats |
+| DELETE | /api/holds/{booking_id} | Release a hold |
+| POST | /api/bookings/{booking_id}/confirm | Confirm a hold |
 
-# API notes
-- All or nothing: If seat is not available, roll back, return 409
-- Concurrency: the hold is a single conditional UPDATE on showtime_seats; Postgres row locks ensure one winner per seat.
-- Expiry is lazy: Expired holds are treated as AVAILABLE by reads and can be re-taken by the hold UPDATE; no background job required (optional cleanup job could mark bookings EXPIRED).
+## Requests and responses
+
+**GET /api/showtimes** -> `[{ showtime_id, starts_at, screen, theater, city }]`
+
+**GET /api/showtimes/{id}/seats** -> `{ showtime_id, movie, theater, screen, starts_at, seats: [{ seat_id, seat_number, status }] }`
+- status: AVAILABLE, HELD, BOOKED (expired holds shown as AVAILABLE)
+- Never returns booking_id or reservation_key
+
+**POST /api/holds**
+- Body: `{ showtime_id, seat_ids }`
+- 201 -> `{ booking_id, reservation_key, seat_ids, expires_at, server_now }`
+
+**DELETE /api/holds/{booking_id}**
+- Header: `X-Reservation-Key`
+- 204 -> seats released (also 204 if already released)
+
+**POST /api/bookings/{booking_id}/confirm**
+- Header: `X-Reservation-Key`
+- Body: `{ customer_name, customer_email }`
+- 200 -> `{ booking_id, confirmation_code, status, seat_ids }` (same response if already confirmed)
+
+**GET /api/bookings?email=** -> `[{ confirmation_code, movie, theater, starts_at, seats }]`
+
+## Errors
+Format: `{ "error": "CODE", "message": "..." }`
+
+| Status | Code | When |
+|---|---|---|
+| 400 | VALIDATION | Bad input, >10 seats, showtime already started |
+| 403 | INVALID_KEY | Missing or wrong reservation key |
+| 404 | NOT_FOUND | Unknown showtime or booking |
+| 409 | SEAT_UNAVAILABLE | Any requested seat is taken (nothing held) |
+| 409 | HOLD_EXPIRED | Hold expired before confirm |
+| 409 | INVALID_STATE | e.g., release on a confirmed booking |
+
+## Design notes
+- Holds are all-or-nothing, in one transaction.
+- Double booking is prevented by a conditional UPDATE on showtime_seats + row locks + a seat_count check on confirm.
+- Expiry is lazy: checked on read/write; no background job.
+- Confirm is an action endpoint (not PATCH) because it's a state change with business rules.
+- No idempotency keys: Hold/Confirm buttons are disabled while a request is in flight; orphaned holds expire in 15 min.

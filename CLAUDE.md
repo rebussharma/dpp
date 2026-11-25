@@ -23,3 +23,9 @@ If code and docs disagree, stop and ask - don't silently change either.
 - Only use Databricks SDK/CLI/API calls you can verify in docs or the AI Dev Kit. If unsure, say so.
 - Tests: pytest for booking logic; ruff for lint/format.
 - Don't add features outside docs/assumptions.md scope.
+- Confirm: lock booking (FOR UPDATE), check key; if already CONFIRMED, return the saved response.
+  Otherwise require status HELD and not expired, update seats
+  WHERE booking_id = X AND status = 'HELD' AND held_until > now(); rowcount must equal
+  seat_count, else rollback + 409.
+- Release: lock booking, check key; RELEASED -> 204, CONFIRMED -> 409 INVALID_STATE. Otherwise (HELD, even if expired)
+  mark RELEASED and only free seats WHERE booking_id = X AND status = 'HELD'.
