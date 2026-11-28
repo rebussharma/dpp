@@ -1,4 +1,4 @@
-## Assumptions
+## Data Model
 
 # Transactional Tables
 - theaters: Movie building within a location with many screens
@@ -43,6 +43,7 @@
 # movies
 - movie_id - BIGINT, PK, identity
 - title - TEXT, NOT NULL
+- UNIQUE(title)
 
 # theaters
 - theater_id - BIGINT, PK, identity
@@ -129,7 +130,7 @@ erDiagram
 
     movies {
         BIGINT movie_id PK
-        TEXT title
+        TEXT title UK
     }
     theaters {
         BIGINT theater_id PK
