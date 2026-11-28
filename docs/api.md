@@ -17,6 +17,8 @@ Hold ownership: `POST /api/holds` returns a `reservation_key`. Confirm and relea
 
 ## Requests and responses
 
+**GET /api/health** -> 200 `{ status: "ok" }`, or 503 `DB_UNAVAILABLE`
+
 **GET /api/showtimes** -> `[{ showtime_id, starts_at, screen, theater, city }]`
 
 **GET /api/showtimes/{id}/seats** -> `{ showtime_id, movie, theater, screen, starts_at, seats: [{ seat_id, seat_number, status }] }`
@@ -49,6 +51,7 @@ Format: `{ "error": "CODE", "message": "..." }`
 | 409 | SEAT_UNAVAILABLE | Any requested seat is taken (nothing held) |
 | 409 | HOLD_EXPIRED | Hold expired before confirm |
 | 409 | INVALID_STATE | e.g., release on a confirmed booking |
+| 503 | DB_UNAVAILABLE | Health check cannot reach the database |
 
 ## Design notes
 - Holds are all-or-nothing, in one transaction.
