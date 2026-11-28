@@ -7,7 +7,11 @@ If code and docs disagree, stop and ask - don't silently change either.
 ## Locked decisions
 - Databricks App: React frontend built and served by a Flask backend.
 - Lakebase Postgres holds ALL 7 tables (source of truth). App connects via its service principal;
+- Databricks CLI profile: lakebase
+  - lakebase project: movie-booking-dpp
+    - database: databricks_postgres
   OAuth tokens expire (usaully in 1 hour), so the connection must refresh them.
+- Never run sql against lakebase, give me the command instead.
 - Delta is for analytics only: a Lakeflow job snapshots Lakebase -> bronze -> silver -> gold.showtime_occupancy.
 - Deployed with Databricks Asset Bundles (databricks.yml).
 - Guest checkout. No users table, no auth, no payments, no pricing, no seat types. All times UTC.
@@ -29,3 +33,6 @@ If code and docs disagree, stop and ask - don't silently change either.
   seat_count, else rollback + 409.
 - Release: lock booking, check key; RELEASED -> 204, CONFIRMED -> 409 INVALID_STATE. Otherwise (HELD, even if expired)
   mark RELEASED and only free seats WHERE booking_id = X AND status = 'HELD'.
+
+# build updates
+- migration already applied, schema changes go in 002_*.sql

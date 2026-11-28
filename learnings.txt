@@ -1,0 +1,8 @@
+1. I did not ask AI agent for input on the tech stack until much later
+2. Some prompts required constraints such as do not go deeper into a topic etc which I faild to provide
+    2a. Instead of restricting my agent into a specific scoped task, I let it ran wild for few prompts
+    2b. Sometimes, it'd give me code when I did not want any cide
+3. I should've used a venv
+
+WHAT AI DID WRONG
+- created a separate gunicon file for a command that couldve been single line

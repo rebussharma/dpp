@@ -1,0 +1,39 @@
+# Databricks Asset Bundle: the app plus its Lakebase resource.
+# Deploy:  databricks bundle deploy -p lakebase
+# Start:   databricks bundle run movie_booking -p lakebase
+bundle:
+  name: movie-booking-dpp
+
+variables:
+  lakebase_branch:
+    description: Lakebase Autoscaling branch resource name
+    default: projects/movie-booking-dpp/branches/production
+  lakebase_database:
+    description: Lakebase database resource name (Postgres name is databricks_postgres)
+    default: projects/movie-booking-dpp/branches/production/databases/databricks-postgres
+
+sync:
+  # The built frontend is gitignored, and bundle sync skips gitignored files unless included.
+  include:
+    - app/static/**
+
+resources:
+  apps:
+    movie_booking:
+      name: movie-booking-dpp
+      description: Movie seat booking prototype (React + Flask on Lakebase)
+      source_code_path: ./app
+      resources:
+        # Creates the service principal's Postgres role and injects PGHOST, PGUSER, PGDATABASE, etc.
+        # Keep this a `postgres` resource: switching to `database` later creates a different role.
+        - name: postgres
+          postgres:
+            branch: ${var.lakebase_branch}
+            database: ${var.lakebase_database}
+            permission: CAN_CONNECT_AND_CREATE
+
+targets:
+  dev:
+    default: true
+    workspace:
+      profile: lakebase

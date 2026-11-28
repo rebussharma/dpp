@@ -1,0 +1,7 @@
+command: ["gunicorn", "app:app", "--workers", "2", "--threads", "4", "--bind", "0.0.0.0:8000"]
+env:
+  # Used to mint Lakebase OAuth tokens; the Lakebase resource does not inject it.
+  - name: ENDPOINT_NAME
+    value: projects/movie-booking-dpp/branches/production/endpoints/primary
+  - name: HOLD_MINUTES
+    value: "15"
