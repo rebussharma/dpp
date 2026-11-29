@@ -85,8 +85,8 @@ ul {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+  gap: 16px;
 }
 
 .card,
@@ -359,4 +359,55 @@ ul {
 
 .booking-list p {
   margin: 6px 0 0;
+}
+
+.header-start {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.step {
+  padding: 8px 0 24px;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 16px;
+}
+
+.step:last-child {
+  border-bottom: none;
+}
+
+.movie-card {
+  padding: 8px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eaeef2;
+}
+
+.poster-missing {
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  font-weight: 700;
+  color: #8c959f;
+}
+
+.card.is-selected,
+.showtime.is-selected {
+  border-color: #0969da;
+  box-shadow: 0 0 0 2px #0969da;
+}
+
+.card:disabled,
+.showtime:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
 import { indexCatalog } from "./catalog.js";
 import { useDelayedFlag, useLatestRequest } from "./hooks.js";
@@ -17,10 +17,12 @@ const CONFLICT_MESSAGES = {
   INVALID_STATE: "This hold is no longer active.",
 };
 
-// No router: movies -> showtimes (by theater) -> seat map -> hold -> confirmation,
-// plus a "My bookings" lookup. The catalog loads once; the seat map is fetched fresh on every
-// visit, on Refresh, and after any 409. While a fetch runs the current screen stays up, and a
-// spinner appears only after ~300 ms.
+const scrollTo = (ref) => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+// One page, no router. Sections open below each other as you choose:
+// movies -> showtimes (by theater) -> seat map with hold/confirm, and "My bookings" at the end.
+// The catalog loads once; the seat map is fetched fresh for every showtime, on Refresh, and
+// after any 409. While a fetch runs the page stays as it is; a spinner appears only after ~300 ms.
 export default function App() {
   const catalogRequest = useLatestRequest();
   const [catalog, setCatalog] = useState(null);
@@ -30,7 +32,6 @@ export default function App() {
   const [seatMap, setSeatMap] = useState(null);
   const [seatError, setSeatError] = useState(null);
 
-  const [view, setView] = useState("browse"); // "browse" | "bookings"
   const [movieId, setMovieId] = useState(null);
   const [showtimeId, setShowtimeId] = useState(null);
 
@@ -40,6 +41,10 @@ export default function App() {
   const [busy, setBusy] = useState(null); // "hold" | "confirm" | "release" | null
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState(null);
+
+  const showtimesRef = useRef(null);
+  const seatsRef = useRef(null);
+  const bookingsRef = useRef(null);
 
   const loadCatalog = useCallback(async () => {
     setCatalogError(null);
@@ -56,21 +61,13 @@ export default function App() {
   const index = useMemo(() => catalog && indexCatalog(catalog), [catalog]);
   const movie = index?.movies.find((m) => m.movie_id === movieId) ?? null;
 
-  // Fetch the seat map, then switch to it. Also used for Refresh and after every 409.
-  const openSeatMap = useCallback(
-    async (id) => {
-      setSeatError(null);
-      const result = await seatRequest.run(() => api(`/showtimes/${id}/seats`));
-      if (!result) return;
-      if (result.error) {
-        setSeatError(result.error);
-        return;
-      }
-      setSeatMap(result.data);
-      setShowtimeId(id);
-    },
-    [seatRequest.run],
-  );
+  // Bring each newly opened section into view.
+  useEffect(() => {
+    if (movieId) scrollTo(showtimesRef);
+  }, [movieId]);
+  useEffect(() => {
+    if (showtimeId) scrollTo(seatsRef);
+  }, [showtimeId]);
 
   const clearMessages = () => {
     setNotice(null);
@@ -87,38 +84,66 @@ export default function App() {
     setHold(null);
   };
 
-  const goTo = (nextMovieId, nextShowtimeId = null) => {
+  const leaveShowtime = () => {
     abandonHold();
     seatRequest.cancel();
     setSeatError(null);
     clearMessages();
     setConfirmation(null);
-    setView("browse");
-    setMovieId(nextMovieId);
-    setShowtimeId(nextShowtimeId);
-    if (nextShowtimeId === null) setSeatMap(null);
+    setShowtimeId(null);
+    setSeatMap(null);
   };
 
+  const selectMovie = (m) => {
+    if (m.movie_id === movieId) return scrollTo(showtimesRef);
+    leaveShowtime();
+    setMovieId(m.movie_id);
+  };
+
+  // Fetch the seat map, then show it. Also used for Refresh and after every 409.
+  const loadSeatMap = useCallback(
+    async (id) => {
+      setSeatError(null);
+      const result = await seatRequest.run(() => api(`/showtimes/${id}/seats`));
+      if (!result) return;
+      if (result.error) {
+        setSeatError(result.error);
+        return;
+      }
+      setSeatMap(result.data);
+      setShowtimeId(id);
+    },
+    [seatRequest.run],
+  );
+
+  const selectShowtime = (id) => {
+    if (id === showtimeId) return scrollTo(seatsRef);
+    abandonHold();
+    clearMessages();
+    setConfirmation(null);
+    loadSeatMap(id);
+  };
+
+  // Back steps up one level: seat map -> showtimes -> movies.
   const back = () => {
-    if (view === "bookings") setView("browse");
-    else if (confirmation) goTo(null);
-    else if (showtimeId) goTo(movieId);
-    else goTo(null);
-  };
-
-  const showBookings = () => {
-    goTo(null);
-    setView("bookings");
+    if (showtimeId) {
+      leaveShowtime();
+      scrollTo(showtimesRef);
+    } else {
+      setMovieId(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleConflict = (error) => {
     setHold(null);
     setNotice(CONFLICT_MESSAGES[error.code] ?? error.message);
-    openSeatMap(showtimeId);
+    loadSeatMap(showtimeId);
   };
 
   const holdSeats = async (seatIds) => {
     clearMessages();
+    setConfirmation(null);
     setBusy("hold");
     try {
       const result = await api("/holds", {
@@ -149,6 +174,7 @@ export default function App() {
         .map((s) => s.seat_number);
       setHold(null);
       setConfirmation({ ...result, seatMap, seatNumbers, customerEmail });
+      loadSeatMap(showtimeId); // show the newly booked seats as taken
     } catch (error) {
       if (error.status === 409) handleConflict(error);
       else setActionError(error);
@@ -166,7 +192,7 @@ export default function App() {
         headers: { "X-Reservation-Key": hold.reservation_key },
       });
       setHold(null);
-      openSeatMap(showtimeId);
+      loadSeatMap(showtimeId);
     } catch (error) {
       if (error.status === 409) handleConflict(error);
       else setActionError(error);
@@ -178,79 +204,92 @@ export default function App() {
   const holdExpired = () => {
     setHold(null);
     clearMessages();
-    openSeatMap(showtimeId);
+    loadSeatMap(showtimeId);
   };
 
   const pending = catalogRequest.pending || seatRequest.pending;
   const showSpinner = useDelayedFlag(pending);
   const navLocked = busy !== null;
 
-  let content;
-  if (view === "bookings") {
-    content = <MyBookings />;
-  } else if (confirmation) {
-    content = <Confirmation confirmation={confirmation} onDone={() => goTo(null)} />;
-  } else if (!index) {
-    content = catalogError ? <ErrorMessage error={catalogError} onRetry={loadCatalog} /> : null;
-  } else if (showtimeId && seatMap) {
-    content = (
-      <>
-        <SeatMap
-          key={showtimeId}
-          seatMap={seatMap}
-          heldSeatIds={hold?.seat_ids ?? null}
-          refreshing={seatRequest.pending}
-          holding={busy === "hold"}
-          onRefresh={() => openSeatMap(showtimeId)}
-          onHold={holdSeats}
-        />
-        {hold && (
-          <HoldPanel
-            hold={hold}
-            seatMap={seatMap}
-            busy={busy}
-            onConfirm={confirmHold}
-            onRelease={releaseHold}
-            onExpired={holdExpired}
-          />
-        )}
-      </>
-    );
-  } else if (movie) {
-    content = <ShowtimeList catalog={index} movie={movie} onSelect={openSeatMap} />;
-  } else {
-    content = <MovieList movies={index.movies} onSelect={(m) => goTo(m.movie_id)} />;
-  }
-
-  const canGoBack = view === "bookings" || confirmation || movie;
-
   return (
     <main className="page" aria-busy={pending || navLocked}>
       <header className="header">
-        <h1>
-          <button type="button" className="link" onClick={() => goTo(null)} disabled={navLocked}>
-            Movie Seat Booking
-          </button>
-        </h1>
-        <div className="header-actions">
-          {showSpinner && <Spinner />}
-          {view !== "bookings" && (
-            <button type="button" className="link nav-link" onClick={showBookings} disabled={navLocked}>
-              My bookings
-            </button>
-          )}
-          {canGoBack && (
+        <div className="header-start">
+          {movie && (
             <button type="button" className="button secondary" onClick={back} disabled={navLocked}>
               ← Back
             </button>
           )}
+          <h1>Movie Seat Booking</h1>
+        </div>
+        <div className="header-actions">
+          {showSpinner && <Spinner />}
+          <button type="button" className="link nav-link" onClick={() => scrollTo(bookingsRef)}>
+            My bookings
+          </button>
         </div>
       </header>
 
-      {notice && <Notice>{notice}</Notice>}
-      {seatError && <ErrorMessage error={seatError} />}
-      {actionError && <ErrorMessage error={actionError} />}
-      {content}
+      <section className="step">
+        <h2>Movies</h2>
+        {catalogError && <ErrorMessage error={catalogError} onRetry={loadCatalog} />}
+        {index && (
+          <MovieList
+            movies={index.movies}
+            selectedId={movieId}
+            disabled={navLocked}
+            onSelect={selectMovie}
+          />
+        )}
+      </section>
+
+      {movie && (
+        <section className="step" ref={showtimesRef}>
+          <h2>Showtimes · {movie.title}</h2>
+          {seatError && <ErrorMessage error={seatError} />}
+          <ShowtimeList
+            catalog={index}
+            movie={movie}
+            selectedId={showtimeId}
+            disabled={navLocked}
+            onSelect={selectShowtime}
+          />
+        </section>
+      )}
+
+      {showtimeId && seatMap && (
+        <section className="step" ref={seatsRef}>
+          <h2>Seats</h2>
+          {notice && <Notice>{notice}</Notice>}
+          {actionError && <ErrorMessage error={actionError} />}
+          <SeatMap
+            key={showtimeId}
+            seatMap={seatMap}
+            heldSeatIds={hold?.seat_ids ?? null}
+            refreshing={seatRequest.pending}
+            holding={busy === "hold"}
+            onRefresh={() => loadSeatMap(showtimeId)}
+            onHold={holdSeats}
+          />
+          {hold && (
+            <HoldPanel
+              hold={hold}
+              seatMap={seatMap}
+              busy={busy}
+              onConfirm={confirmHold}
+              onRelease={releaseHold}
+              onExpired={holdExpired}
+            />
+          )}
+          {confirmation && (
+            <Confirmation confirmation={confirmation} onDone={() => setConfirmation(null)} />
+          )}
+        </section>
+      )}
+
+      <section className="step" ref={bookingsRef}>
+        <MyBookings />
+      </section>
     </main>
   );
 }

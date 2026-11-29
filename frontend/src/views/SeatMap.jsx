@@ -48,10 +48,9 @@ export default function SeatMap({ seatMap, heldSeatIds, refreshing, holding, onR
   const locked = held !== null || holding;
 
   return (
-    <section>
-      <h2>{seatMap.movie}</h2>
+    <div>
       <p className="muted">
-        {seatMap.theater} · {seatMap.screen} · {formatDateTime(seatMap.starts_at)}
+        {seatMap.movie} · {seatMap.theater} · {seatMap.screen} · {formatDateTime(seatMap.starts_at)}
       </p>
 
       <div className="screen" aria-hidden="true">
@@ -119,6 +118,6 @@ export default function SeatMap({ seatMap, heldSeatIds, refreshing, holding, onR
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

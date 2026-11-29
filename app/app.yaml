@@ -1,4 +1,13 @@
-command: ["gunicorn", "server.app:create_app()", "--workers", "2", "--threads", "4", "--bind", "0.0.0.0:8000"]
+command:
+  - gunicorn
+  - --workers
+  - "2"
+  - --threads
+  - "4"
+  - --bind
+  - 0.0.0.0:8000
+  - server.app:create_app()
+
 env:
   # Used to mint Lakebase OAuth tokens; the Lakebase resource does not inject it.
   - name: ENDPOINT_NAME
