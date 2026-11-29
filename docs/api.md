@@ -13,6 +13,7 @@ Hold ownership: `POST /api/holds` returns a `reservation_key`. Confirm and relea
 | POST | /api/holds | Hold 1–10 seats |
 | DELETE | /api/holds/{booking_id} | Release a hold |
 | POST | /api/bookings/{booking_id}/confirm | Confirm a hold |
+| GET | /api/bookings?email= | Confirmed bookings for an email |
 
 ## Requests and responses
 
@@ -29,17 +30,26 @@ Hold ownership: `POST /api/holds` returns a `reservation_key`. Confirm and relea
 **POST /api/holds**
 - Body: `{ showtime_id, seat_ids }`
 - 201 -> `{ booking_id, reservation_key, seat_ids, expires_at, server_now }`
+- Duplicate seat IDs are ignored; 1–10 distinct seats
+- 400 if the showtime has started, 404 if it doesn't exist
+- 409 SEAT_UNAVAILABLE if any seat is taken or isn't part of the showtime; nothing is held
 
 **DELETE /api/holds/{booking_id}**
 - Header: `X-Reservation-Key`
 - 204 -> seats released (also 204 if already released)
+- Works on an expired hold too; only seats the hold still owns are freed
+- 409 INVALID_STATE if the booking is confirmed
 
 **POST /api/bookings/{booking_id}/confirm**
 - Header: `X-Reservation-Key`
 - Body: `{ customer_name, customer_email }`
 - 200 -> `{ booking_id, confirmation_code, status, seat_ids }` (same response if already confirmed)
+- 409 HOLD_EXPIRED if the hold expired; 409 INVALID_STATE if it was released
+- Confirm and release: 404 for an unknown booking, then 403 for a missing or wrong key
 
 **GET /api/bookings?email=** -> `[{ confirmation_code, movie, theater, starts_at, seats }]`
+- Confirmed bookings only; email match is case-insensitive; `seats` are seat numbers; sorted by `starts_at`
+- 400 VALIDATION if `email` is missing or malformed
 
 ## Errors
 Format: `{ "error": "CODE", "message": "..." }`

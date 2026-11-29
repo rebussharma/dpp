@@ -14,8 +14,8 @@ NOW = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
         (BOOKED, None, BOOKED),
         (HELD, NOW + timedelta(minutes=10), HELD),
         (HELD, NOW - timedelta(seconds=1), AVAILABLE),
-        # Same boundary as the hold UPDATE (held_until < now()): not yet takeable, so still HELD.
-        (HELD, NOW, HELD),
+        # Hold UPDATE boundary (held_until <= now()): no longer confirmable, so takeable.
+        (HELD, NOW, AVAILABLE),
     ],
     ids=["available", "booked", "active-hold", "expired-hold", "expires-exactly-now"],
 )

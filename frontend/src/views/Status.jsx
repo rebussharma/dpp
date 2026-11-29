@@ -2,6 +2,14 @@ export function Spinner() {
   return <span className="spinner" role="status" aria-label="Loading" />;
 }
 
+export function Notice({ children }) {
+  return (
+    <div className="notice" role="status">
+      {children}
+    </div>
+  );
+}
+
 export function ErrorMessage({ error, onRetry }) {
   return (
     <div className="error" role="alert">

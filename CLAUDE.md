@@ -16,7 +16,7 @@ If code and docs disagree, stop and ask - don't silently change either.
 - Deployed with Databricks Asset Bundles (databricks.yml).
 - Guest checkout. No users table, no auth, no payments, no pricing, no seat types. All times UTC.
 - Holds: one transaction = insert HELD booking + single conditional UPDATE on showtime_seats
-  (AVAILABLE, or HELD with held_until < now()). All-or-nothing; return 409 if any seat fails.
+  (AVAILABLE, or HELD with held_until <= now()). All-or-nothing; return 409 if any seat fails.
 - Disable action buttons (Hold, Confirm, Release) while their request is in progress.
 - Confirm is an action endpoint: POST /api/bookings/{id}/confirm.
 

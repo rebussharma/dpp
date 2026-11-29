@@ -60,3 +60,30 @@ def get_catalog(conn: Connection) -> dict[str, list[dict]]:
         )
         showtimes = cur.fetchall()
     return {"movies": movies, "theaters": theaters, "screens": screens, "showtimes": showtimes}
+
+
+def list_bookings_by_email(conn: Connection, email: str) -> list[dict]:
+    """Confirmed bookings for an email (case-insensitive), with seat numbers, oldest show first.
+
+    Held and released bookings are left out: only a confirmed booking has an email.
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            """
+            SELECT b.confirmation_code, m.title AS movie, t.name AS theater, st.starts_at,
+                   array_agg(se.seat_number ORDER BY se.seat_number) AS seats
+            FROM bookings b
+            JOIN showtimes st ON st.showtime_id = b.showtime_id
+            JOIN movies m ON m.movie_id = st.movie_id
+            JOIN screens sc ON sc.screen_id = st.screen_id
+            JOIN theaters t ON t.theater_id = sc.theater_id
+            JOIN showtime_seats ss ON ss.booking_id = b.booking_id AND ss.status = 'BOOKED'
+            JOIN seats se ON se.seat_id = ss.seat_id
+            WHERE b.status = 'CONFIRMED'
+              AND lower(b.customer_email) = lower(%(email)s)
+            GROUP BY b.booking_id, m.title, t.name, st.starts_at
+            ORDER BY st.starts_at, b.confirmation_code
+            """,
+            {"email": email},
+        )
+        return cur.fetchall()

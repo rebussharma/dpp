@@ -3,10 +3,18 @@ import { formatDateTime } from "../format.js";
 
 const MAX_SEATS = 10;
 
-// The parent owns fetching: `seatMap` is GET /api/showtimes/{id}/seats, and `onRefresh`
-// refetches it (Refresh button now; after a 409 on hold once holds exist).
-export default function SeatMap({ seatMap, refreshing, onRefresh }) {
+function holdLabel(count, holding) {
+  if (holding) return "Holding…";
+  if (!count) return "Hold seats";
+  return `Hold ${count} seat${count === 1 ? "" : "s"}`;
+}
+
+// The parent owns fetching and the hold: `seatMap` is GET /api/showtimes/{id}/seats,
+// `onRefresh` refetches it, `onHold(seatIds)` places the hold. While a hold is active
+// (`heldSeatIds`), those seats show as yours and the map is locked.
+export default function SeatMap({ seatMap, heldSeatIds, refreshing, holding, onRefresh, onHold }) {
   const [selected, setSelected] = useState(() => new Set());
+  const held = heldSeatIds ? new Set(heldSeatIds) : null;
 
   // After a refresh, drop any selected seat that someone else has taken.
   useEffect(() => {
@@ -16,6 +24,11 @@ export default function SeatMap({ seatMap, refreshing, onRefresh }) {
     setSelected((prev) => new Set([...prev].filter((id) => available.has(id))));
   }, [seatMap]);
 
+  // A placed hold replaces the selection; after it ends, start from an empty selection.
+  useEffect(() => {
+    setSelected(new Set());
+  }, [heldSeatIds]);
+
   const toggle = (seat) =>
     setSelected((prev) => {
       const next = new Set(prev);
@@ -24,9 +37,15 @@ export default function SeatMap({ seatMap, refreshing, onRefresh }) {
       return next;
     });
 
-  const selectedNumbers = seatMap.seats
-    .filter((s) => selected.has(s.seat_id))
-    .map((s) => s.seat_number);
+  const seatState = (seat) => {
+    if (held) return held.has(seat.seat_id) ? "yours" : "unavailable";
+    if (seat.status !== "AVAILABLE") return "unavailable";
+    return selected.has(seat.seat_id) ? "selected" : "available";
+  };
+
+  const selectedSeats = seatMap.seats.filter((s) => selected.has(s.seat_id));
+  const selectedNumbers = selectedSeats.map((s) => s.seat_number);
+  const locked = held !== null || holding;
 
   return (
     <section>
@@ -44,16 +63,14 @@ export default function SeatMap({ seatMap, refreshing, onRefresh }) {
 
       <div className="seat-grid" role="group" aria-label="Seats">
         {seatMap.seats.map((seat) => {
-          const isSelected = selected.has(seat.seat_id);
-          const unavailable = seat.status !== "AVAILABLE";
-          const state = unavailable ? "unavailable" : isSelected ? "selected" : "available";
+          const state = seatState(seat);
           return (
             <button
               key={seat.seat_id}
               type="button"
-              className={`seat seat-${state}`}
-              disabled={unavailable}
-              aria-pressed={isSelected}
+              className={`seat seat-${state === "yours" ? "selected" : state}`}
+              disabled={locked || state === "unavailable"}
+              aria-pressed={state === "selected" || state === "yours"}
               aria-label={`Seat ${seat.seat_number}, ${state}`}
               onClick={() => toggle(seat)}
             >
@@ -68,28 +85,40 @@ export default function SeatMap({ seatMap, refreshing, onRefresh }) {
           <span className="swatch seat-available" /> Available
         </li>
         <li>
-          <span className="swatch seat-selected" /> Selected
+          <span className="swatch seat-selected" /> {held ? "Your hold" : "Selected"}
         </li>
         <li>
           <span className="swatch seat-unavailable" /> Unavailable
         </li>
       </ul>
 
-      <div className="selection">
-        <p>
-          {selectedNumbers.length
-            ? `Selected: seat${selectedNumbers.length > 1 ? "s" : ""} ${selectedNumbers.join(", ")}`
-            : `Select up to ${MAX_SEATS} seats.`}
-        </p>
-        <button
-          type="button"
-          className="button secondary"
-          onClick={onRefresh}
-          disabled={refreshing}
-        >
-          Refresh seats
-        </button>
-      </div>
+      {!held && (
+        <div className="selection">
+          <p>
+            {selectedNumbers.length
+              ? `Selected: seat${selectedNumbers.length > 1 ? "s" : ""} ${selectedNumbers.join(", ")}`
+              : `Select up to ${MAX_SEATS} seats.`}
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="button secondary"
+              onClick={onRefresh}
+              disabled={refreshing || holding}
+            >
+              Refresh seats
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => onHold(selectedSeats.map((s) => s.seat_id))}
+              disabled={!selectedSeats.length || holding || refreshing}
+            >
+              {holdLabel(selectedSeats.length, holding)}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
