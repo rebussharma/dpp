@@ -12,3 +12,8 @@ app/static/
 
 # Databricks bundle state
 .databricks/
+
+# custom
+*.patch
+learnings.txt
+*.txt

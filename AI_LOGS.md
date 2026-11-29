@@ -6,7 +6,7 @@ Tools: Claude Code (+ Databricks AI Dev Kit), Claude chat for design review.
 | Phase | What AI did | What I did | Est. AI share |
 |---|---|---|---|
 | Planning & docs | Critiqued design,  grammar updates<br>Design critique caught 3 real concurrency bugs in confirm and release, including a transaction-timestamp race I fixed with a seat_count check. | Scope, data model decisions, concurrency design, diagram<br>Rejected 2 false positives (#4, #8), rejected the sessionStorage suggestion to keep things simple, and cut the cleanup job.<br>Created Mermaid ER Diagram | ~20% |
-| Skeleton & deploy | | | |
+| Skeleton & deploy | built skeleton back end, frontend | code review, debugging | |
 | Data layer / seed | | | |
 | UI + read APIs | | | |
 | Booking + concurrency | | | |

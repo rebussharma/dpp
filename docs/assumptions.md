@@ -14,7 +14,7 @@ Objective: Prototype movie seat-booking app deployed as a Databricks App
 
 - Data (AI-generated seed data)
   - 2 theaters, each with a `city` attribute (no city table / location filtering)
-  - 2 screens per theater, 10 seats each, numbered 1–10 (displayed 10 per row)
+  - 2 screens per theater, 10 seats each, numbered 1–10 (displayed as 2 rows of 5)
   - 3 movies total, scheduled via showtimes (2 showtimes per screen)
 
 - Booking rules

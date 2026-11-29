@@ -8,8 +8,7 @@ Hold ownership: `POST /api/holds` returns a `reservation_key`. Confirm and relea
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /api/health | DB connectivity check |
-| GET | /api/movies | List movies |
-| GET | /api/showtimes?movie_id=&date= | Showtimes for a movie (`date` optional) |
+| GET | /api/catalog | Movies, theaters, screens and upcoming showtimes in one response |
 | GET | /api/showtimes/{showtime_id}/seats | Seat map with status per seat |
 | POST | /api/holds | Hold 1–10 seats |
 | DELETE | /api/holds/{booking_id} | Release a hold |
@@ -19,7 +18,9 @@ Hold ownership: `POST /api/holds` returns a `reservation_key`. Confirm and relea
 
 **GET /api/health** -> 200 `{ status: "ok" }`, or 503 `DB_UNAVAILABLE`
 
-**GET /api/showtimes** -> `[{ showtime_id, starts_at, screen, theater, city }]`
+**GET /api/catalog** -> `{ movies: [{ movie_id, title }], theaters: [{ theater_id, name, city }], screens: [{ screen_id, theater_id, name }], showtimes: [{ showtime_id, movie_id, screen_id, starts_at }] }`
+- Upcoming showtimes only (started showtimes can't be held or booked)
+- The frontend loads it once at startup and browses movies and showtimes without further requests; only the seat map is fetched per showtime (fresh on every visit, and again after a 409)
 
 **GET /api/showtimes/{id}/seats** -> `{ showtime_id, movie, theater, screen, starts_at, seats: [{ seat_id, seat_number, status }] }`
 - status: AVAILABLE, HELD, BOOKED (expired holds shown as AVAILABLE)

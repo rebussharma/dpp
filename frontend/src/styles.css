@@ -2,10 +2,24 @@
   font-family: system-ui, sans-serif;
   color: #1f2328;
   background: #f6f8fa;
+  --border: #d1d9e0;
+  --seat-available: #2da44e;
+  --seat-selected: #f0883e;
+  --seat-unavailable: #afb8c1;
 }
 
 body {
   margin: 0;
+}
+
+button {
+  font: inherit;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .page {
@@ -14,6 +28,203 @@ body {
   padding: 24px 16px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--border);
+  border-top-color: #0969da;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .muted {
   color: #59636e;
+}
+
+.link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+
+.button {
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.card,
+.showtime {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.card:hover,
+.showtime:hover {
+  border-color: #0969da;
+}
+
+.card-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.theater {
+  margin-bottom: 24px;
+}
+
+.showtimes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.showtime {
+  width: auto;
+  min-width: 150px;
+  padding: 12px;
+}
+
+/* Curved screen: the edges bend toward the audience. */
+.screen {
+  margin: 24px auto 16px;
+  max-width: 340px;
+  text-align: center;
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #59636e;
+}
+
+.screen svg {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+
+.screen path {
+  fill: none;
+  stroke: #8c959f;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 10 seats per screen (docs/assumptions.md), shown as 2 rows of 5. */
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 56px);
+  justify-content: center;
+  gap: 10px;
+}
+
+.seat {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 8px 8px 4px 4px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seat-available {
+  background: var(--seat-available);
+}
+
+.seat-selected {
+  background: var(--seat-selected);
+}
+
+.seat-unavailable {
+  background: var(--seat-unavailable);
+  cursor: not-allowed;
+}
+
+.seat:focus-visible {
+  outline: 3px solid #0969da;
+  outline-offset: 2px;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 16px 0;
+  font-size: 0.9rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.error {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid #ff8182;
+  border-radius: 8px;
+  background: #ffebe9;
 }
