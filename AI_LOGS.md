@@ -10,7 +10,7 @@ Tools: Claude Code (+ Databricks AI Dev Kit), Claude chat for design review.
 | Data layer / seed | | | |
 | UI + read APIs | | | |
 | Booking + concurrency | | | |
-| Analytics job | | | |
+| Analytics job | Planned and wrote the 4 SQL files (setup, bronze, silver, gold) and the bundle job (3 SQL tasks, daily schedule, shared `snapshot_at` parameter, idempotent `REPLACE WHERE` writes); checked bundle field names against the schema/docs | Scope: layers, columns, PII exclusions, runs-as-me / no app grants<br>Chose daily over the 15-min schedule in assumptions (cost), excluded `confirmation_code` from bronze too, kept `fill_rate` booked-only | |
 | README / tests | | | |
 
 ## Interventions (where I overrode or corrected AI)

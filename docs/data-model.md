@@ -23,7 +23,7 @@
 # Delta Lake
 - Schedules analytical snapshot of transactional tables are sent to delta lake
 - bronze - raw snapshots of the Lakebase tables
-    - exclue: reservstion keys, emails and names
+    - exclude: reservation keys, emails, names and confirmation codes
 - silver - cleaned, typed current state
 - gold.showtime_occupancy
   - showtime_id - BIGINT

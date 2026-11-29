@@ -9,7 +9,7 @@ Objective: Prototype movie seat-booking app deployed as a Databricks App
   - Deployment: Databricks App, Databricks Asset Bundles
   - Transactional store: Lakebase Postgres — all 7 tables (source of truth), seeded by script
   - Analytical store: Delta Lake in Unity Catalog (bronze > silver > gold.showtime_occupancy)
-  - Data movement: scheduled Lakeflow job snapshots Lakebase > Delta (every 15 min);
+  - Data movement: scheduled Lakeflow job snapshots Lakebase > Delta (daily at 06:00 UTC, plus manual runs);
     Lakebase database registered in Unity Catalog
 
 - Data (AI-generated seed data)

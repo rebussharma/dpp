@@ -1,6 +1,7 @@
-# Databricks Asset Bundle: the app plus its Lakebase resource.
-# Deploy:  databricks bundle deploy -p lakebase
-# Start:   databricks bundle run movie_booking -p lakebase
+# Databricks Asset Bundle: the app, its Lakebase resource, and the analytics snapshot job.
+# Deploy:        databricks bundle deploy -p lakebase
+# Start app:     databricks bundle run movie_booking -p lakebase
+# Run snapshot:  databricks bundle run analytics_snapshot -p lakebase
 bundle:
   name: movie-booking-dpp
 
@@ -11,6 +12,9 @@ variables:
   lakebase_database:
     description: Lakebase database resource name (Postgres name is databricks_postgres)
     default: projects/movie-booking-dpp/branches/production/databases/databricks-postgres
+  warehouse_id:
+    description: SQL warehouse for the analytics job (SQL tasks need serverless or pro)
+    default: df695b4e67bb7a33 # Serverless Starter Warehouse
 
 sync:
   # The built frontend is gitignored, and bundle sync skips gitignored files unless included.
@@ -31,6 +35,52 @@ resources:
             branch: ${var.lakebase_branch}
             database: ${var.lakebase_database}
             permission: CAN_CONNECT_AND_CREATE
+
+  jobs:
+    # Lakebase (UC catalog movie_booking_lb) -> cinema_analytics bronze -> silver -> gold.
+    # Runs as the deployer, so the app's service principal gets no new grants.
+    # One-time setup first: analytics/setup.sql in the SQL editor.
+    analytics_snapshot:
+      name: movie-booking-analytics-snapshot
+      description: Daily snapshot of Lakebase into Delta (bronze > silver > gold.showtime_occupancy)
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?" # daily 06:00
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      parameters:
+        # One timestamp for the whole run, so all three layers share the same snapshot_at.
+        - name: snapshot_at
+          default: "{{job.start_time.iso_datetime}}"
+      tasks:
+        - task_key: bronze
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./analytics/bronze.sql
+              source: WORKSPACE
+            parameters:
+              snapshot_at: "{{job.parameters.snapshot_at}}"
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./analytics/silver.sql
+              source: WORKSPACE
+            parameters:
+              snapshot_at: "{{job.parameters.snapshot_at}}"
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./analytics/gold.sql
+              source: WORKSPACE
+            parameters:
+              snapshot_at: "{{job.parameters.snapshot_at}}"
 
 targets:
   dev:
